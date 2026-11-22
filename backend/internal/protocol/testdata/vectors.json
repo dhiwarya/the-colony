@@ -1,0 +1,191 @@
+[
+  {
+    "name": "hello-client",
+    "type": "Hello",
+    "frame": "01000000317b2276657273696f6e73223a5b315d2c22726f6c65223a22636c69656e74222c22636c69656e74223a226465762d31227d",
+    "message": {
+      "versions": [
+        1
+      ],
+      "role": "client",
+      "client": "dev-1"
+    }
+  },
+  {
+    "name": "hello-hook",
+    "type": "Hello",
+    "frame": "010000001e7b2276657273696f6e73223a5b315d2c22726f6c65223a22686f6f6b227d",
+    "message": {
+      "versions": [
+        1
+      ],
+      "role": "hook"
+    }
+  },
+  {
+    "name": "hello-ack",
+    "type": "HelloAck",
+    "frame": "02000000ee7b2276657273696f6e223a312c2273657373696f6e223a7b226964223a2261626364653233343536222c226167656e74223a22636c61756465222c22666f6c646572223a222f55736572732f6d652f70726f6a656374222c226f776e6572223a226d65406578616d706c652e636f6d222c227374617465223a2272756e6e696e67222c22737461727465644174223a22323032362d31312d32305430313a30323a30332e3435363738395a222c227475726e73223a322c22636f6c73223a3132302c22726f7773223a34302c226275666665725374617274223a302c22627566666572456e64223a343039367d7d",
+    "message": {
+      "version": 1,
+      "session": {
+        "id": "abcde23456",
+        "agent": "claude",
+        "folder": "/Users/me/project",
+        "owner": "me@example.com",
+        "state": "running",
+        "startedAt": "2026-11-20T01:02:03.456789Z",
+        "turns": 2,
+        "cols": 120,
+        "rows": 40,
+        "bufferStart": 0,
+        "bufferEnd": 4096
+      }
+    }
+  },
+  {
+    "name": "error",
+    "type": "Error",
+    "frame": "03000000487b22636f6465223a226e6f745f616c6c6f776564222c226d657373616765223a22496e707574206973206e6f7420616c6c6f77656420666f7220726f6c6520636f6e74726f6c227d",
+    "message": {
+      "code": "not_allowed",
+      "message": "Input is not allowed for role control"
+    }
+  },
+  {
+    "name": "attach",
+    "type": "Attach",
+    "frame": "10000000217b2266726f6d223a313032342c22636f6c73223a38302c22726f7773223a32347d",
+    "message": {
+      "from": 1024,
+      "cols": 80,
+      "rows": 24
+    }
+  },
+  {
+    "name": "output",
+    "type": "Output",
+    "frame": "110000001c0000000000000400686920e29c930d0a1b5b316d626f6c641b5b306d",
+    "message": {
+      "data": "686920e29c930d0a1b5b316d626f6c641b5b306d",
+      "offset": 1024
+    }
+  },
+  {
+    "name": "output-empty",
+    "type": "Output",
+    "frame": "1100000008001fffffffffffff",
+    "message": {
+      "data": "",
+      "offset": 9007199254740991
+    }
+  },
+  {
+    "name": "reset",
+    "type": "Reset",
+    "frame": "1200000000",
+    "message": {}
+  },
+  {
+    "name": "input",
+    "type": "Input",
+    "frame": "13000000036c730d",
+    "message": {
+      "data": "6c730d"
+    }
+  },
+  {
+    "name": "resize",
+    "type": "Resize",
+    "frame": "14000000167b22636f6c73223a3130302c22726f7773223a33307d",
+    "message": {
+      "cols": 100,
+      "rows": 30
+    }
+  },
+  {
+    "name": "active",
+    "type": "Active",
+    "frame": "1500000000",
+    "message": {}
+  },
+  {
+    "name": "detach",
+    "type": "Detach",
+    "frame": "1600000000",
+    "message": {}
+  },
+  {
+    "name": "state",
+    "type": "State",
+    "frame": "20000000a67b227374617465223a2277616974696e67222c2270726576223a2272756e6e696e67222c22726561736f6e223a22686f6f6b3a6e6f74696669636174696f6e222c226174223a22323032362d31312d32305430313a30323a30332e3435363738395a222c226c617374496e7075744174223a22323032362d31312d32305430313a30313a30332e3435363738395a222c22636c69656e7473223a312c227475726e73223a337d",
+    "message": {
+      "state": "waiting",
+      "prev": "running",
+      "reason": "hook:notification",
+      "at": "2026-11-20T01:02:03.456789Z",
+      "lastInputAt": "2026-11-20T01:01:03.456789Z",
+      "clients": 1,
+      "turns": 3
+    }
+  },
+  {
+    "name": "state-no-input",
+    "type": "State",
+    "frame": "20000000707b227374617465223a2272756e6e696e67222c2270726576223a227374617274696e67222c22726561736f6e223a226f7574707574222c226174223a22323032362d31312d32305430313a30323a30332e3435363738395a222c22636c69656e7473223a302c227475726e73223a307d",
+    "message": {
+      "state": "running",
+      "prev": "starting",
+      "reason": "output",
+      "at": "2026-11-20T01:02:03.456789Z",
+      "clients": 0,
+      "turns": 0
+    }
+  },
+  {
+    "name": "exit",
+    "type": "Exit",
+    "frame": "210000003f7b22636f6465223a302c226174223a22323032362d31312d32305430313a30323a30332e3435363738395a222c22726561736f6e223a22657869746564227d",
+    "message": {
+      "code": 0,
+      "at": "2026-11-20T01:02:03.456789Z",
+      "reason": "exited"
+    }
+  },
+  {
+    "name": "exit-signal",
+    "type": "Exit",
+    "frame": "21000000547b22636f6465223a2d312c227369676e616c223a225349474b494c4c222c226174223a22323032362d31312d32305430313a30323a30332e3435363738395a222c22726561736f6e223a2273746f70706564227d",
+    "message": {
+      "code": -1,
+      "signal": "SIGKILL",
+      "at": "2026-11-20T01:02:03.456789Z",
+      "reason": "stopped"
+    }
+  },
+  {
+    "name": "kill",
+    "type": "Kill",
+    "frame": "2200000000",
+    "message": {}
+  },
+  {
+    "name": "close",
+    "type": "Close",
+    "frame": "2300000000",
+    "message": {}
+  },
+  {
+    "name": "hook-event",
+    "type": "HookEvent",
+    "frame": "30000000607b22736f75726365223a22636c61756465222c226576656e74223a2253746f70222c227061796c6f6164223a7b22686f6f6b5f6576656e745f6e616d65223a2253746f70222c2273746f705f686f6f6b5f616374697665223a66616c73657d7d",
+    "message": {
+      "source": "claude",
+      "event": "Stop",
+      "payload": {
+        "hook_event_name": "Stop",
+        "stop_hook_active": false
+      }
+    }
+  }
+]

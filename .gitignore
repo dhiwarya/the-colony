@@ -1,0 +1,18 @@
+# Build output
+/bin/
+*.test
+*.out
+coverage.*
+
+# Web UI
+node_modules/
+/web-ui/dist/
+
+# Copy of the built web UI embedded into the Go binary (unit 3)
+/backend/internal/webui/dist/
+
+# macOS
+.DS_Store
+
+# rapid failure files (reproduce with the printed seed instead)
+**/testdata/rapid/
