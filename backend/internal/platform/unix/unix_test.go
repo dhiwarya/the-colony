@@ -1,8 +1,9 @@
-//go:build darwin
+//go:build darwin || linux
 
-package darwin_test
+package unix_test
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -11,7 +12,7 @@ import (
 	"time"
 
 	"github.com/dhiwarya/the-colony/backend/internal/launch"
-	"github.com/dhiwarya/the-colony/backend/internal/platform/darwin"
+	"github.com/dhiwarya/the-colony/backend/internal/platform/unix"
 )
 
 // shortDir returns a private folder with a short path; t.TempDir() on macOS
@@ -26,28 +27,29 @@ func shortDir(t *testing.T) string {
 }
 
 func TestSocketPathLimit(t *testing.T) {
-	p := darwin.New()
+	p := unix.New()
 	dir := shortDir(t)
-	for _, n := range []int{103, 104, 105} {
+	// 103, 104, 105 bytes on macOS; 107, 108, 109 on Linux.
+	for _, n := range []int{unix.MaxSocketPath, unix.MaxSocketPath + 1, unix.MaxSocketPath + 2} {
 		name := strings.Repeat("s", n-len(dir)-1)
 		addr := filepath.Join(dir, name)
 		if len(addr) != n {
 			t.Fatalf("built a %d-byte path", len(addr))
 		}
 		l, err := p.Listen(addr)
-		if n <= darwin.MaxSocketPath {
+		if n <= unix.MaxSocketPath {
 			if err != nil {
 				t.Fatalf("%d bytes: %v", n, err)
 			}
 			l.Close()
-		} else if err == nil || !strings.Contains(err.Error(), "macOS allows") {
+		} else if err == nil || !strings.Contains(err.Error(), fmt.Sprintf(" allows %d: ", unix.MaxSocketPath)) {
 			t.Fatalf("%d bytes: want a clear error, got %v", n, err)
 		}
 	}
 }
 
 func TestListenModesAndPeerCheck(t *testing.T) {
-	p := darwin.New()
+	p := unix.New()
 	dir := shortDir(t)
 	addr := filepath.Join(dir, "x.sock")
 	l, err := p.Listen(addr)
@@ -70,7 +72,7 @@ func TestListenModesAndPeerCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	uid, err := darwin.PeerUID(c)
+	uid, err := unix.PeerUID(c)
 	if err != nil || uid != os.Getuid() {
 		t.Fatalf("peer uid %d, %v", uid, err)
 	}
@@ -91,7 +93,7 @@ func TestListenModesAndPeerCheck(t *testing.T) {
 }
 
 func TestPrivateDir(t *testing.T) {
-	p := darwin.New()
+	p := unix.New()
 	dir := filepath.Join(shortDir(t), "run")
 	if err := p.EnsurePrivateDir(dir); err != nil {
 		t.Fatal(err)
@@ -106,7 +108,7 @@ func TestPrivateDir(t *testing.T) {
 }
 
 func TestTerminal(t *testing.T) {
-	p := darwin.New()
+	p := unix.New()
 	term, err := p.StartTerminal(launch.Command{
 		Path: "/bin/sh",
 		Args: []string{"/bin/sh", "-c", `stty size; read line; echo "got:$line"; exit 3`},
@@ -136,7 +138,7 @@ func TestTerminal(t *testing.T) {
 }
 
 func TestTerminateGroup(t *testing.T) {
-	p := darwin.New()
+	p := unix.New()
 	term, err := p.StartTerminal(launch.Command{
 		Path: "/bin/sh", Args: []string{"/bin/sh", "-c", "sleep 30 & wait"}, Env: []string{"PATH=/usr/bin:/bin"}, Dir: "/tmp",
 	}, 80, 24)
@@ -161,4 +163,18 @@ func TestTerminateGroup(t *testing.T) {
 		t.Fatalf("signal %q", sig)
 	}
 	term.Close()
+}
+
+func TestPasswdShell(t *testing.T) {
+	passwd := []byte("root:x:0:0:root:/root:/bin/bash\ndhiwa:x:1000:1000:,,,:/home/dhiwa:/bin/bash\nagent:x:1001:1001::/home/agent:/bin/bash\nbad line\n")
+	if got := unix.PasswdShell(passwd, 1001); got != "/bin/bash" {
+		t.Fatalf("got %q", got)
+	}
+	if got := unix.PasswdShell(passwd, 42); got != "" {
+		t.Fatalf("unknown uid: %q", got)
+	}
+	t.Setenv("SHELL", "")
+	if s := unix.LoginShell(); !strings.HasPrefix(s, "/") {
+		t.Fatalf("LoginShell without $SHELL: %q", s)
+	}
 }

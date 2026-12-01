@@ -9,7 +9,7 @@ The design documents live in a separate repository (`the-colony-doc`). This repo
 
 ## Build and test
 
-Requires Go 1.26 on macOS.
+Requires Go 1.26. Builds and tests run on macOS; the Linux binary is cross-compiled.
 
 ```sh
 make build        # bin/agent-workspace
@@ -17,7 +17,11 @@ make test         # all tests with -race; prints "rapid seed: <n>"
 make test SEED=n  # replay property tests with a given seed
 make vet fmt-check
 make bench        # session-host benchmarks
+make build-linux  # bin/linux-amd64/agent-workspace (static, for the T490)
+make test-t490    # run the tests on the T490 over `ssh t490-agent` (no Go needed there)
 ```
+
+CI (GitHub Actions) runs `make vet fmt-check test` on macOS and Linux for every push.
 
 ## Trying a session from Terminal
 

@@ -442,6 +442,40 @@ func ReadFrame(r io.Reader) (Message, error) {
 	return Decode(Type(h[0]), p)
 }
 
+// ReadRaw reads one frame and returns it whole (header and payload) without
+// decoding it. A payload over MaxFrame is rejected before it is read.
+func ReadRaw(r io.Reader) ([]byte, error) {
+	var h [headerSize]byte
+	if _, err := io.ReadFull(r, h[:]); err != nil {
+		if errors.Is(err, io.ErrUnexpectedEOF) {
+			return nil, perr(CodeBadFrame, "truncated header")
+		}
+		return nil, err
+	}
+	n := binary.BigEndian.Uint32(h[1:])
+	if n > MaxFrame {
+		return nil, perr(CodeTooLarge, "frame of %d bytes", n)
+	}
+	f := make([]byte, headerSize+int(n))
+	copy(f, h[:])
+	if _, err := io.ReadFull(r, f[headerSize:]); err != nil {
+		return nil, perr(CodeBadFrame, "truncated payload: %v", err)
+	}
+	return f, nil
+}
+
+// FrameType returns the type of msg if msg is exactly one well-formed frame.
+func FrameType(msg []byte) (Type, bool) {
+	if len(msg) < headerSize {
+		return 0, false
+	}
+	n := binary.BigEndian.Uint32(msg[1:headerSize])
+	if n > MaxFrame || int(n) != len(msg)-headerSize {
+		return 0, false
+	}
+	return Type(msg[0]), true
+}
+
 // Negotiate returns the highest version present in both lists.
 func Negotiate(ours, theirs []int) (int, error) {
 	best := 0

@@ -1,10 +1,12 @@
-//go:build darwin
+//go:build darwin || linux
 
-// Package darwin implements the platform layer on macOS.
-package darwin
+// Package unix implements the platform layer on macOS and Linux. The two
+// differ only in the peer check and the socket path limit (peer_*.go).
+package unix
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"net"
@@ -21,14 +23,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// MaxSocketPath is the longest Unix socket path: sun_path holds 104 bytes
-// including the terminating NUL.
-const MaxSocketPath = 103
-
-// Platform is the macOS implementation.
+// Platform is the macOS and Linux implementation.
 type Platform struct{}
 
-// New returns the macOS platform.
+// New returns the platform.
 func New() Platform { return Platform{} }
 
 var _ platform.Platform = Platform{}
@@ -125,35 +123,10 @@ func (l peerListener) Accept() (net.Conn, error) {
 	}
 }
 
-// PeerUID returns the user ID of the process on the other end of a Unix socket.
-func PeerUID(c net.Conn) (int, error) {
-	uc, ok := c.(*net.UnixConn)
-	if !ok {
-		return -1, errors.New("not a unix socket")
-	}
-	raw, err := uc.SyscallConn()
-	if err != nil {
-		return -1, err
-	}
-	uid := -1
-	var gerr error
-	err = raw.Control(func(fd uintptr) {
-		var x *unix.Xucred
-		x, gerr = unix.GetsockoptXucred(int(fd), unix.SOL_LOCAL, unix.LOCAL_PEERCRED)
-		if gerr == nil {
-			uid = int(x.Uid)
-		}
-	})
-	if err != nil {
-		return -1, err
-	}
-	return uid, gerr
-}
-
 // Listen implements platform.Platform: a 0600 socket in a private folder.
 func (p Platform) Listen(addr string) (net.Listener, error) {
 	if len(addr) > MaxSocketPath {
-		return nil, fmt.Errorf("socket path is %d bytes; macOS allows %d: %s", len(addr), MaxSocketPath, addr)
+		return nil, fmt.Errorf("socket path is %d bytes; %s allows %d: %s", len(addr), osName, MaxSocketPath, addr)
 	}
 	if err := p.checkPrivate(filepath.Dir(addr)); err != nil {
 		return nil, err
@@ -202,6 +175,23 @@ func (Platform) StartDetached(path string, args []string, stdin []byte, logPath 
 		return nil, err
 	}
 	return cmd.Process, nil
+}
+
+// Shells implements platform.Platform.
+func (Platform) Shells() []string { return Shells() }
+
+// LoginShell implements platform.Platform.
+func (Platform) LoginShell() string { return LoginShell() }
+
+// RunLogin implements platform.Platform.
+func (Platform) RunLogin(ctx context.Context, timeout time.Duration, script string, args ...string) ([]byte, int, error) {
+	r := RunLogin(ctx, timeout, script, args...)
+	return r.Stdout, r.ExitCode, r.Err
+}
+
+// ScopedCommand implements platform.Platform.
+func (Platform) ScopedCommand(unit, path string, args []string) (string, []string) {
+	return ScopeCommand(unit, path, args)
 }
 
 // Paths implements platform.Platform. AW_RUNTIME_DIR replaces the run folder

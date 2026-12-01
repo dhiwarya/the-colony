@@ -8,6 +8,7 @@
 //	osc            print an OSC 9 desktop notification
 //	hook EVENT     send EVENT to the session host as the hook reporter does
 //	exit N         exit with code N
+//	after MS CMD   run CMD after MS milliseconds (in the background)
 //	anything else  print "echo: <line>"
 //
 // STUB_SOURCE sets the hook source (default claude). STUB_QUIET=1 skips the
@@ -22,6 +23,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dhiwarya/the-colony/backend/internal/hook"
@@ -38,8 +40,28 @@ func main() {
 	w := bufio.NewWriterSize(os.Stdout, 64<<10)
 	sc := bufio.NewScanner(os.Stdin)
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
+	var mu sync.Mutex // guards w between the reader and "after" commands
+	run := func(line string) {
+		mu.Lock()
+		defer mu.Unlock()
+		handle(w, line)
+		w.Flush()
+	}
 	for sc.Scan() {
-		cmd, arg, _ := strings.Cut(strings.TrimSpace(sc.Text()), " ")
+		line := strings.TrimSpace(sc.Text())
+		if rest, ok := strings.CutPrefix(line, "after "); ok {
+			ms, cmd, _ := strings.Cut(rest, " ")
+			d, _ := strconv.Atoi(ms)
+			go func() { time.Sleep(time.Duration(d) * time.Millisecond); run(cmd) }()
+			continue
+		}
+		run(sc.Text())
+	}
+}
+
+func handle(w *bufio.Writer, line string) {
+	{
+		cmd, arg, _ := strings.Cut(strings.TrimSpace(line), " ")
 		n, _ := strconv.Atoi(arg)
 		switch cmd {
 		case "print":
@@ -76,8 +98,7 @@ func main() {
 			os.Exit(n)
 		case "":
 		default:
-			fmt.Fprintf(w, "echo: %s\r\n", sc.Text())
+			fmt.Fprintf(w, "echo: %s\r\n", line)
 		}
-		w.Flush()
 	}
 }

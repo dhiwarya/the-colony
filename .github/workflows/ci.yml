@@ -17,3 +17,30 @@ jobs:
         run: make vet fmt-check test
       - name: build
         run: make build
+      - name: keep rapid failure files
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapid-failures-${{ github.job }}
+          path: backend/**/testdata/rapid/
+          if-no-files-found: ignore
+
+  backend-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: vet, format, test (the seed is printed first)
+        run: make vet fmt-check test
+      - name: build
+        run: make build
+      - name: keep rapid failure files
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapid-failures-${{ github.job }}
+          path: backend/**/testdata/rapid/
+          if-no-files-found: ignore

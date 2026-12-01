@@ -17,7 +17,13 @@ import (
 
 var bin string
 
+// TestMain builds the binary, or uses a prebuilt one from AW_TEST_BIN
+// (make test-t490 runs these tests on a machine without Go).
 func TestMain(m *testing.M) {
+	if p := os.Getenv("AW_TEST_BIN"); p != "" {
+		bin = p
+		os.Exit(m.Run())
+	}
 	dir, err := os.MkdirTemp("", "awbin")
 	if err != nil {
 		panic(err)

@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"io"
 	"net"
 	"os"
@@ -42,6 +43,18 @@ type Platform interface {
 	// StartDetached starts a program in its own session, with stdin fed from
 	// the given bytes, stdout discarded and stderr appended to logPath.
 	StartDetached(path string, args []string, stdin []byte, logPath string) (*os.Process, error)
+	// ScopedCommand wraps a command so the process gets its own process tree
+	// that survives the daemon's service being stopped (on Linux under
+	// systemd: a systemd user scope). Elsewhere it returns its input.
+	ScopedCommand(unit, path string, args []string) (string, []string)
+	// Shells returns the login shells installed (absolute paths).
+	Shells() []string
+	// LoginShell returns the user's login shell.
+	LoginShell() string
+	// RunLogin runs script through the login shell (so PATH matches a
+	// terminal) with a timeout and returns its stdout and exit code. err is
+	// set for a timeout or a start failure.
+	RunLogin(ctx context.Context, timeout time.Duration, script string, args ...string) (stdout []byte, exitCode int, err error)
 	// Paths returns the runtime folders (not created).
 	Paths() (Paths, error)
 	// EnsurePrivateDir creates dir (mode 0700) or checks that an existing one

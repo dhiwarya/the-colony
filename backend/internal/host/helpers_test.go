@@ -23,7 +23,13 @@ import (
 
 var stubBin string
 
+// TestMain builds the stub agent, or uses a prebuilt one from AW_STUB_BIN
+// (make test-t490 runs these tests on a machine without Go).
 func TestMain(m *testing.M) {
+	if p := os.Getenv("AW_STUB_BIN"); p != "" {
+		stubBin = p
+		os.Exit(m.Run())
+	}
 	dir, err := os.MkdirTemp("", "awstub")
 	if err != nil {
 		panic(err)

@@ -26,7 +26,12 @@ import (
 
 const usage = `Usage: agent-workspace <command>
 
-The daemon, install and uninstall commands arrive in a later version.
+Commands:
+  install    install or upgrade the daemon on this machine
+             [--owner LOGIN] [--lid-closed-rule] [--ask-folders]
+  uninstall  remove the daemon [--purge] [--force]
+  status     show what the daemon is doing
+  daemon     run the daemon in the foreground (the service does this)
 
 Internal commands (started by agent-workspace itself):
   host     run one session (reads its launch spec on stdin)
@@ -50,6 +55,14 @@ func run(args []string) int {
 			logDir = paths.Logs
 		}
 		return hook.Run(args[1:], os.Stdin, os.Getenv, logDir, p.Dial)
+	case "daemon":
+		return daemonCmd(args[1:])
+	case "status":
+		return statusCmd()
+	case "install":
+		return installCmd(args[1:])
+	case "uninstall":
+		return uninstallCmd(args[1:])
 	case "dev":
 		bin, err := binary()
 		if err != nil {
