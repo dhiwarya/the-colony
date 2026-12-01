@@ -115,6 +115,7 @@ func TestPropBridge(t *testing.T) {
 		hostMsgs := rapid.SliceOfN(testgen.Message(), 0, 6).Draw(t, "host")
 		fromBrowser := rapid.SliceOfN(browserMsg(), 0, 8).Draw(t, "browser")
 		var wantToHost [][]byte
+		wantToHostBytes := 0
 		blocked := false
 		for _, m := range fromBrowser {
 			if !modelAllowed(m) {
@@ -122,17 +123,26 @@ func TestPropBridge(t *testing.T) {
 				break
 			}
 			wantToHost = append(wantToHost, m)
+			wantToHostBytes += len(m)
 		}
 		daemonSide, hostSide := net.Pipe()
 		b := newBrowser(fromBrowser)
 		var gotAtHost bytes.Buffer
 		hostDone := make(chan struct{})
+		hostReceived := make(chan struct{})
+		if wantToHostBytes == 0 {
+			close(hostReceived)
+		}
 		go func() { // the host: read what the daemon forwards
 			defer close(hostDone)
 			buf := make([]byte, 64<<10)
 			for {
 				n, err := hostSide.Read(buf)
+				previousLen := gotAtHost.Len()
 				gotAtHost.Write(buf[:n])
+				if previousLen < wantToHostBytes && gotAtHost.Len() >= wantToHostBytes {
+					close(hostReceived)
+				}
 				if err != nil {
 					return
 				}
@@ -150,7 +160,10 @@ func TestPropBridge(t *testing.T) {
 				}
 			}
 			if !blocked {
-				time.Sleep(20 * time.Millisecond) // let the browser frames through first
+				select {
+				case <-hostReceived:
+				case <-time.After(5 * time.Second):
+				}
 				hostSide.Close()
 			}
 		}()
