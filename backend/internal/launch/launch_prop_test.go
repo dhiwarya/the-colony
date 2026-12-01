@@ -1,7 +1,9 @@
 package launch_test
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -117,22 +119,32 @@ func TestPropBuild(t *testing.T) {
 // P10 end to end: a real login-free /bin/sh runs the fixed script and the
 // program receives exactly the arguments, prompt included.
 func TestPropScriptPassesArgs(t *testing.T) {
+	echoArgs, err := filepath.Abs(filepath.Join(t.TempDir(), "echoargs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const script = `#!/bin/sh
+for a do printf '%s\0' "$a"; done
+`
+	if err := os.WriteFile(echoArgs, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	rapid.Check(t, func(t *rapid.T) {
 		args := rapid.SliceOfN(testgen.UTF8Text(), 0, 4).Draw(t, "args")
-		cmd := exec.Command("/bin/sh", append([]string{"-c", launch.Script, "/usr/bin/printf", `%s\0`}, args...)...)
+		cmd := exec.Command("/bin/sh", append([]string{"-c", launch.Script, echoArgs}, args...)...)
 		out, err := cmd.Output()
 		if err != nil {
 			t.Fatal(err)
 		}
-		var got []string
-		if len(out) > 0 {
-			got = strings.Split(strings.TrimSuffix(string(out), "\x00"), "\x00")
-		}
 		if len(args) == 0 {
-			if len(out) != 1 { // printf with no args prints the format once
+			if len(out) != 0 {
 				t.Fatalf("output %q", out)
 			}
 			return
+		}
+		var got []string
+		if len(out) > 0 {
+			got = strings.Split(strings.TrimSuffix(string(out), "\x00"), "\x00")
 		}
 		if !reflect.DeepEqual(got, args) {
 			t.Fatalf("got %q, want %q", got, args)

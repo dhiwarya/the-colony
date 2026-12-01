@@ -169,6 +169,9 @@ func TestPropClientFrames(t *testing.T) {
 		if _, err := ft.w.Write(data); err != nil {
 			rt.Fatal(err)
 		}
+		if len(data) > 0 {
+			waitForBufferedOutput(rt, h.addr, len(data))
+		}
 		from := rapid.Uint64Range(0, uint64(len(data))).Draw(rt, "from")
 		c := rawConn(rt, h.addr, protocol.RoleClient)
 		defer c.Close()
@@ -198,6 +201,29 @@ func TestPropClientFrames(t *testing.T) {
 			rt.Fatal("frames differ from the output")
 		}
 	})
+}
+
+// The pipe write can return before the host buffers the last bytes it read.
+func waitForBufferedOutput(rt *rapid.T, addr string, total int) {
+	probe := rawConn(rt, addr, protocol.RoleClient)
+	defer probe.Close()
+	if err := probe.SetReadDeadline(time.Now().Add(10 * time.Second)); err != nil {
+		rt.Fatal(err)
+	}
+	if err := protocol.WriteFrame(probe, protocol.Attach{From: 0, Cols: 80, Rows: 24}); err != nil {
+		rt.Fatal(err)
+	}
+	for received := 0; received < total; {
+		m, err := protocol.ReadFrame(probe)
+		if err != nil {
+			rt.Fatalf("probe after %d of %d bytes: %v", received, total, err)
+		}
+		o, ok := m.(protocol.Output)
+		if !ok {
+			rt.Fatalf("probe: unexpected %s", m.Type())
+		}
+		received += len(o.Data)
+	}
 }
 
 // The redraw nudge: after a Reset that skips output, the PTY shrinks by one
